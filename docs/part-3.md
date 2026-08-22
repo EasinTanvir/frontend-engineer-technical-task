@@ -176,12 +176,44 @@ Finally, with more time I would improve resilience around real-time communicatio
 
 ## API Issues and Observations
 
-During integration with the provided API, I noticed several behaviors that required consideration in the frontend:
+During integration with the provided API, I identified several behaviors and inconsistencies that required frontend-side handling or workarounds.
 
-- Phone-number formatting is not completely consistent between endpoints. For example, some responses include the `+` prefix while others do not.
+### 1. Inconsistent Phone Number Formatting
 
-- Inconsistent real-time conversation updates: Creating a group conversation triggers a conversation:update event for participants, but creating a direct conversation does not. Therefore, the recipient cannot immediately see the new direct conversation and only receives it after a message is sent and the corresponding message:new event is received.
+Phone-number formatting is not completely consistent across API endpoints. Some responses include the `+` prefix, while others return the phone number without it.
 
-I handled these differences in the frontend rather than assuming that all endpoints would return identical structures.
+To make the frontend behavior consistent, I normalize phone numbers before performing operations such as search and comparison.
+
+### 2. Phone Number Search Does Not Work
+
+The `/user/search?q=` endpoint does not appear to support searching by phone number correctly.
+
+I tested multiple approaches, including removing the `+` prefix from the search query. In the current implementation, if a user searches with a number such as `+880...`, the frontend automatically removes the `+` and sends only the numeric portion (for example, `880...`). However, the API still does not return the expected user when searching by phone number.
+
+As a result, this appears to be an API-side limitation rather than a frontend formatting issue.
+
+### 3. User Name Search Is Case-Sensitive
+
+The `/user/search?q=` endpoint also appears to perform case-sensitive name matching.
+
+For example, if a user is registered as `Easin`, searching for `easin` does not return the user.
+
+For a production chat application, case-insensitive search would provide a much better user experience. Ideally, the API should normalize or perform case-insensitive matching for name searches.
+
+### 4. Inconsistent Real-Time Conversation Updates
+
+There is an inconsistency in the real-time conversation update behavior.
+
+When a **group conversation** is created, participants receive a `conversation:update` event, allowing their conversation list to update immediately.
+
+However, when a **direct conversation** is created, the recipient does not appear to receive a corresponding `conversation:update` event. As a result, the recipient cannot immediately see the newly created conversation.
+
+The conversation only becomes visible to the recipient after a message is sent and the recipient receives the corresponding `message:new` event.
+
+I handled this behavior on the frontend by relying on the incoming message event to update the conversation state when necessary.
+
+### Summary
+
+These behaviors did not prevent the application from functioning, but they required additional frontend handling. In a production environment, I would recommend addressing phone-number normalization, making user search case-insensitive, supporting phone-number search consistently, and ensuring that direct and group conversation creation trigger consistent real-time events.
 
 Overall, the implementation prioritized a clean user experience, predictable client-side state management, efficient API usage, and real-time synchronization while keeping the architecture maintainable.
