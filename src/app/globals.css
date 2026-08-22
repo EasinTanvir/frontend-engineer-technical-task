@@ -1,1 +1,97 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: Arial, Helvetica, sans-serif;
+  --color-canvas: #f7f8fc;
+  --color-surface: #ffffff;
+  --color-ink: #18212f;
+  --color-muted: #64748b;
+  --color-line: #dfe5ef;
+  --color-brand: #5b4ee5;
+  --color-brand-strong: #493bc8;
+  --color-brand-glow: #dedaff;
+  --color-accent-glow: #d9f7f1;
+  --color-danger: #c33b54;
+  --color-danger-soft: #fff1f3;
+  --color-danger-glow: #ffe1e7;
+  --radius-control: 0.75rem;
+  --radius-card: 1.25rem;
+  --shadow-card: 0 24px 60px rgb(31 41 55 / 0.12);
+  --shadow-brand: 0 10px 24px rgb(91 78 229 / 0.28);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+  }
+}
+
+button {
+  cursor: pointer;
+}
+
+.scrollbar-hidden {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+}
+
+.chat-scrollbar {
+  scrollbar-color: #b8c2d1 transparent;
+  scrollbar-width: thin;
+}
+
+.chat-scrollbar::-webkit-scrollbar {
+  width: 0.65rem;
+}
+
+.chat-scrollbar::-webkit-scrollbar-thumb {
+  background: #b8c2d1;
+  border: 0.2rem solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+
+.chat-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #8e9aac;
+}
+
+.phone-input {
+  width: 100%;
+}
+
+.phone-input .PhoneInputInput {
+  border: none;
+  outline: none;
+  background: transparent;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+}
+
+.phone-input .PhoneInputInput:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.phone-input .PhoneInputCountry {
+  margin-right: 0.75rem;
+}
+
+.phone-input .PhoneInputCountrySelect {
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+.phone-input .PhoneInputCountrySelect:focus {
+  outline: none;
+}
