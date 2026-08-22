@@ -17,6 +17,7 @@ It provides a complete messaging experience with phone-and-name login, automatic
 
 ```text
 .
+
 ├── docs/
 │   ├── api.md
 │   └── part-3.md
@@ -73,22 +74,25 @@ It provides a complete messaging experience with phone-and-name login, automatic
 └── README.md
 ```
 
-Architecture Overview
+### Architecture Overview
 
 The application follows a modular structure where responsibilities are separated between the Next.js App Router, reusable components, API services, server actions, validation schemas, hooks, and providers.
 
-Directory Responsibility
-src/app Next.js App Router pages, layouts, and route structure
-src/actions Server actions and application operations
-src/components Reusable UI and feature-specific components
-src/hooks Reusable Custom React hooks and client-side behavior
-src/lib Shared utilities, API helpers, constants, and common logic
-src/providers Application-level context and provider configuration
-src/schemas Zod validation schemas and input definitions
-src/services API and external service communication
-src/proxy.js middleware (in new version of nextjs middleware are called as proxy)
-docs API documentation and Part 3 assignment write-up
-public Static assets
+### Directory Responsibility
+
+| Directory / File | Responsibility                                                              |
+| ---------------- | --------------------------------------------------------------------------- |
+| `src/app`        | Next.js App Router pages, layouts, and route structure                      |
+| `src/actions`    | Server actions and application operations                                   |
+| `src/components` | Reusable UI and feature-specific components                                 |
+| `src/hooks`      | Reusable custom React hooks and client-side behavior                        |
+| `src/lib`        | Shared utilities, API helpers, constants, and common logic                  |
+| `src/providers`  | Application-level context and provider configuration                        |
+| `src/schemas`    | Zod validation schemas and input definitions                                |
+| `src/services`   | API and external service communication                                      |
+| `src/proxy.js`   | Middleware logic (in newer versions of Next.js, middleware is called Proxy) |
+| `docs`           | API documentation and Part 3 assignment write-up                            |
+| `public`         | Static assets                                                               |
 
 ## 🚀 Getting Started
 
