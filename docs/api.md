@@ -1,8 +1,12 @@
 # Chorus Chat API Reference
 
-This document describes the external API used by the Chorus frontend. The official request-focused Swagger documentation is available at:
+This document describes the external API used by the Chorus frontend.
 
-<https://frontend-task-chatapp.onrender.com/docs/>
+The official request-focused Swagger documentation is available at:
+
+https://frontend-task-chatapp.onrender.com/docs/
+
+---
 
 ## Connection Details
 
@@ -10,20 +14,26 @@ This document describes the external API used by the Chorus frontend. The offici
 | ---------------- | ------------------------------------------------ |
 | REST base URL    | `https://frontend-task-chatapp.onrender.com/api` |
 | Socket.io origin | `https://frontend-task-chatapp.onrender.com`     |
-| Authentication   | JWT bearer token                                 |
+| Authentication   | JWT Bearer token                                 |
 | Content type     | `application/json`                               |
 
-The Swagger specification documents requests but intentionally does not define complete response schemas or status codes. The response shapes below were observed from the live integration and are the shapes normalized by the frontend. Error status codes should therefore be treated as API-dependent and handled through the response body when available.
+The Swagger documentation primarily describes the available requests. The response shapes documented below are based on the observed live API responses and the shapes normalized by the frontend.
+
+Unless otherwise stated, endpoints under `/api` require a valid JWT Bearer token.
+
+---
 
 ## Authentication
 
 ### `POST /auth/login`
 
-Logs in an existing user or automatically registers a new phone number. There is no separate registration endpoint.
+Logs in an existing user or automatically registers a new user using their phone number.
 
-Authentication: none.
+There is no separate registration endpoint.
 
-Request body:
+**Authentication:** None
+
+#### Request Body
 
 ```json
 {
@@ -32,7 +42,7 @@ Request body:
 }
 ```
 
-Observed success response:
+#### Observed Success Response
 
 ```json
 {
@@ -46,13 +56,17 @@ Observed success response:
 }
 ```
 
+The returned JWT token is used to authenticate subsequent API requests.
+
+---
+
 ### `GET /auth/me`
 
 Returns the currently authenticated user.
 
-Authentication: bearer token required.
+**Authentication:** Bearer token required
 
-Observed response:
+#### Observed Response
 
 ```json
 {
@@ -63,76 +77,143 @@ Observed response:
 }
 ```
 
+---
+
 ## Users
 
 ### `GET /users/search`
 
-Searches users by name or phone number.
+Searches for users by name or phone number.
 
-Authentication: bearer token required.
+**Authentication:** Bearer token required
 
-Query parameters:
+#### Query Parameters
 
-| Name | Type   | Required | Description                                                                  |
-| ---- | ------ | -------- | ---------------------------------------------------------------------------- |
-| `q`  | string | yes      | Search keyword. The frontend waits for at least three searchable characters. |
+| Name | Type   | Required | Description                                                                                                                   |
+| ---- | ------ | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `q`  | string | Yes      | Search keyword. The frontend waits until at least three searchable characters have been entered before performing the search. |
 
-Observed response:
+#### Observed Response
 
 ```json
 [
   {
     "_id": "user-id",
     "name": "Grace Hopper",
-    "phone": "+15550001111"
+    "phone": "15550001111"
   }
 ]
 ```
 
-The frontend debounces the request, caches results by normalized keyword, excludes the current user, and performs the final name/phone matching locally.
+### Phone Number Formatting
+
+The API does not consistently return phone numbers with the `+` prefix.
+
+For example, `GET /auth/me` may return:
+
+```json
+{
+  "phone": "+15551234567"
+}
+```
+
+while `GET /users/search` may return:
+
+```json
+{
+  "phone": "15551234567"
+}
+```
+
+Therefore, the frontend should not assume that the `+` prefix is always present in API responses.
+
+---
 
 ## Conversations
 
 ### `GET /conversations`
 
-Returns all direct and group conversations available to the current user.
+Returns all direct and group conversations available to the currently authenticated user.
 
-Authentication: bearer token required.
+**Authentication:** Bearer token required
 
-Observed response envelope:
+#### Observed Response
 
 ```json
 {
   "data": [
     {
-      "_id": "conversation-id",
-      "type": "direct",
-      "participant": {
-        "_id": "user-id",
-        "name": "Grace Hopper",
-        "phone": "+15550001111"
-      },
+      "_id": "6a89264be5d6aac97526efa8",
+      "type": "group",
       "lastMessage": {
-        "_id": "message-id",
-        "text": "Hello",
-        "sender": "user-id",
-        "createdAt": "2026-08-21T10:05:00.000Z"
+        "text": "heeelllllooo",
+        "sender": "6a892083e5d6aac97526b9e6",
+        "createdAt": "2026-08-22T04:37:34.230Z"
       },
-      "updatedAt": "2026-08-21T10:05:00.000Z"
+      "updatedAt": "2026-08-22T04:44:53.857Z",
+      "name": "FriendsUpdate",
+      "createdBy": "6a89260fe5d6aac97526ece5",
+      "admins": ["6a89260fe5d6aac97526ece5"],
+      "participants": [
+        {
+          "_id": "6a89260fe5d6aac97526ece5",
+          "name": "Online101",
+          "phone": "+8801641707070"
+        },
+        {
+          "_id": "6a892621e5d6aac97526edc3",
+          "name": "Online501",
+          "phone": "+8801257840801"
+        },
+        {
+          "_id": "6a892083e5d6aac97526b9e6",
+          "name": "tanvir",
+          "phone": "01614081442"
+        }
+      ]
+    },
+    {
+      "_id": "6a89262de5d6aac97526ee4e",
+      "type": "direct",
+      "lastMessage": {
+        "text": "ho",
+        "sender": "6a892621e5d6aac97526edc3",
+        "createdAt": "2026-08-22T04:34:31.767Z"
+      },
+      "updatedAt": "2026-08-22T04:34:32.002Z",
+      "participant": {
+        "_id": "6a892621e5d6aac97526edc3",
+        "name": "Online501",
+        "phone": "+8801257840801"
+      }
     }
   ]
 }
 ```
 
-Group list items additionally include `name`, `createdBy`, `admins`, and populated `participants`.
+### Conversation Types
+
+- `direct` — A one-to-one conversation between two users.
+- `group` — A group conversation containing multiple participants.
+
+Group conversations additionally include:
+
+- `name`
+- `createdBy`
+- `admins`
+- `participants`
+
+The `participants` array contains populated user objects.
+
+---
 
 ### `POST /conversations`
 
-Creates or opens a direct conversation.
+Creates or opens a direct conversation with another user.
 
-Authentication: bearer token required.
+**Authentication:** Bearer token required
 
-Request body:
+#### Request Body
 
 ```json
 {
@@ -140,7 +221,7 @@ Request body:
 }
 ```
 
-Observed response:
+#### Observed Response
 
 ```json
 {
@@ -150,28 +231,34 @@ Observed response:
 }
 ```
 
-The response contains participant IDs rather than populated participant names. The creator keeps the selected search result locally until the conversation list is refreshed. Direct conversation creation does not emit `conversation:updated` to the recipient; the recipient first learns about the conversation through the first `message:new` event.
+The response contains participant IDs rather than populated participant objects.
+
+The frontend keeps the selected search result locally until the conversation list is refreshed.
+
+Creating a direct conversation does not emit a `conversation:updated` event to the recipient. The recipient first learns about the conversation when the first `message:new` event is emitted.
+
+---
 
 ### `GET /conversations/{id}/messages`
 
 Returns message history for a conversation.
 
-Authentication: bearer token required.
+**Authentication:** Bearer token required
 
-Path parameter:
+#### Path Parameters
 
 | Name | Type   | Required | Description      |
 | ---- | ------ | -------- | ---------------- |
-| `id` | string | yes      | Conversation ID. |
+| `id` | string | Yes      | Conversation ID. |
 
-Query parameters:
+#### Query Parameters
 
-| Name     | Type   | Required | Description                               |
-| -------- | ------ | -------- | ----------------------------------------- |
-| `limit`  | number | no       | Maximum number of messages to return.     |
-| `before` | string | no       | Message ID used to request an older page. |
+| Name     | Type   | Required | Description                                           |
+| -------- | ------ | -------- | ----------------------------------------------------- |
+| `limit`  | number | No       | Maximum number of messages to return.                 |
+| `before` | string | No       | Message ID used to request an older page of messages. |
 
-Observed response:
+#### Observed Response
 
 ```json
 {
@@ -188,13 +275,19 @@ Observed response:
 }
 ```
 
+---
+
 ### `POST /conversations/group`
 
-Creates a group conversation. The creator becomes an admin. The API requires a group of at least three members, so the frontend asks the creator to select at least two other participants.
+Creates a new group conversation.
 
-Authentication: bearer token required.
+The creator automatically becomes an admin.
 
-Request body:
+The API requires at least three group members in total, so the frontend asks the creator to select at least two additional participants.
+
+**Authentication:** Bearer token required
+
+#### Request Body
 
 ```json
 {
@@ -203,7 +296,7 @@ Request body:
 }
 ```
 
-Observed response shape:
+#### Observed Response
 
 ```json
 {
@@ -213,18 +306,28 @@ Observed response shape:
   "createdBy": "user-id",
   "admins": ["user-id"],
   "participants": [
-    { "_id": "user-id", "name": "Ada Lovelace", "phone": "+15551234567" }
+    {
+      "_id": "user-id",
+      "name": "Ada Lovelace",
+      "phone": "+15551234567"
+    }
   ],
   "createdAt": "2026-08-21T10:00:00.000Z",
   "updatedAt": "2026-08-21T10:00:00.000Z"
 }
 ```
 
+---
+
 ### `POST /conversations/{id}/participants`
 
-Adds members to a group. Admin only.
+Adds one or more members to an existing group.
 
-Request body:
+**Authentication:** Bearer token required
+
+**Authorization:** Admin only
+
+#### Request Body
 
 ```json
 {
@@ -234,17 +337,45 @@ Request body:
 
 The observed response is the updated group object with populated participants.
 
+---
+
 ### `DELETE /conversations/{id}/participants/{userId}`
 
-Removes a member from a group. A member can pass their own ID to leave the group.
+Removes a member from a group.
+
+**Authentication:** Bearer token required
+
+**Authorization:**
+
+- An admin can remove another member from the group.
+- A user can remove themselves by leaving the group.
+
+#### Path Parameters
+
+| Name     | Type   | Required | Description                          |
+| -------- | ------ | -------- | ------------------------------------ |
+| `id`     | string | Yes      | Group conversation ID.               |
+| `userId` | string | Yes      | User ID of the member being removed. |
 
 The observed response is the updated group object with populated participants.
 
+#### Group Owner/Admin Succession
+
+If the group owner leaves the group, the first participant added by an admin automatically becomes an admin.
+
+---
+
 ### `POST /conversations/{id}/admins`
 
-Promotes an existing group member to admin. Admin only.
+Promotes an existing group member to admin.
 
-Request body:
+**Authentication:** Bearer token required
+
+**Authorization:** Admin only
+
+A group can have multiple admins.
+
+#### Request Body
 
 ```json
 {
@@ -252,13 +383,19 @@ Request body:
 }
 ```
 
-The observed response is the updated group object with the changed `admins` array.
+The observed response is the updated group object with the modified `admins` array.
+
+---
 
 ### `PATCH /conversations/{id}`
 
-Renames a group. Admin only.
+Renames an existing group.
 
-Request body:
+**Authentication:** Bearer token required
+
+**Authorization:** Admin only
+
+#### Request Body
 
 ```json
 {
@@ -268,15 +405,17 @@ Request body:
 
 The observed response is the updated group object.
 
+---
+
 ## Messages
 
 ### `POST /messages`
 
-Sends a message to a direct or group conversation.
+Sends a message to either a direct or group conversation.
 
-Authentication: bearer token required.
+**Authentication:** Bearer token required
 
-Request body:
+#### Request Body
 
 ```json
 {
@@ -285,7 +424,7 @@ Request body:
 }
 ```
 
-Observed response:
+#### Observed Response
 
 ```json
 {
@@ -297,25 +436,61 @@ Observed response:
 }
 ```
 
-The frontend rejects empty or whitespace-only messages before making this request.
+---
 
 ## System
 
 ### `GET /health`
 
-Unauthenticated service health check. The exact response body is not specified by the Swagger contract and is not required by the frontend.
+Returns the health status of the backend service.
 
-## Real-time API
+**Authentication:** None
 
-Socket.io is connected to the service root, not the REST `/api` path.
+> **Important:** This endpoint is outside the `/api` prefix.
+
+The URL is:
+
+`https://frontend-task-chatapp.onrender.com/health`
+
+#### Observed Response
+
+```json
+{
+  "status": "ok"
+}
+```
+
+The health endpoint is an unauthenticated service health check and does not require a JWT token.
+
+---
+
+# Real-Time API
+
+The application uses Socket.io for real-time messaging and conversation updates.
+
+Socket.io connects to the service root rather than the REST `/api` path.
+
+### Connection
 
 ```js
 const socket = io("https://frontend-task-chatapp.onrender.com", {
-  auth: { token },
+  auth: {
+    token,
+  },
 });
 ```
 
-### Client to server: `message:send`
+The JWT token is passed through the Socket.io authentication payload.
+
+---
+
+## Client → Server Events
+
+### `message:send`
+
+Sends a new message through the real-time connection.
+
+#### Payload
 
 ```json
 {
@@ -324,9 +499,15 @@ const socket = io("https://frontend-task-chatapp.onrender.com", {
 }
 ```
 
-### Server to client: `message:new`
+---
 
-Observed payload:
+## Server → Client Events
+
+### `message:new`
+
+Emitted when a new message is received.
+
+#### Observed Payload
 
 ```json
 {
@@ -340,9 +521,15 @@ Observed payload:
 }
 ```
 
-### Server to client: `conversation:updated`
+The frontend uses this event to update the active conversation and conversation list in real time.
 
-Observed payload:
+---
+
+### `conversation:updated`
+
+Emitted when a conversation is created or modified.
+
+#### Observed Payload
 
 ```json
 {
@@ -352,10 +539,74 @@ Observed payload:
     "name": "Product crew",
     "admins": ["user-id"],
     "participants": [
-      { "_id": "user-id", "name": "Ada Lovelace", "phone": "+15551234567" }
+      {
+        "_id": "user-id",
+        "name": "Ada Lovelace",
+        "phone": "+15551234567"
+      }
     ]
   }
 }
 ```
 
-This event is emitted for group creation and group changes, including rename, membership, and admin updates. The frontend uses the participant list to remove access for removed members, restore access for rejoined members, and update member counts for remaining members.
+This event is emitted for group creation and group changes, including:
+
+- Group rename
+- Member additions
+- Member removals
+- Admin changes
+
+The frontend uses the populated participant list to:
+
+- Remove access for users who have been removed from a group.
+- Restore access for users who rejoin a group.
+- Update participant/member counts.
+- Synchronize group metadata across connected clients.
+
+---
+
+## Authentication Format
+
+For authenticated REST API requests, send the JWT token using the standard Bearer authentication header:
+
+```http
+Authorization: Bearer <jwt>
+```
+
+For Socket.io connections, pass the JWT through the Socket.io `auth` option:
+
+```js
+const socket = io("https://frontend-task-chatapp.onrender.com", {
+  auth: {
+    token,
+  },
+});
+```
+
+---
+
+## API Endpoint Summary
+
+| Method   | Endpoint                                        | Authentication | Purpose                         |
+| -------- | ----------------------------------------------- | -------------- | ------------------------------- |
+| `POST`   | `/api/auth/login`                               | No             | Login or register a user        |
+| `GET`    | `/api/auth/me`                                  | Yes            | Get current user                |
+| `GET`    | `/api/users/search`                             | Yes            | Search users                    |
+| `GET`    | `/api/conversations`                            | Yes            | Get conversations               |
+| `POST`   | `/api/conversations`                            | Yes            | Create/open direct conversation |
+| `GET`    | `/api/conversations/{id}/messages`              | Yes            | Get conversation messages       |
+| `POST`   | `/api/conversations/group`                      | Yes            | Create group                    |
+| `POST`   | `/api/conversations/{id}/participants`          | Yes / Admin    | Add group members               |
+| `DELETE` | `/api/conversations/{id}/participants/{userId}` | Yes            | Remove member / leave group     |
+| `POST`   | `/api/conversations/{id}/admins`                | Yes / Admin    | Promote member to admin         |
+| `PATCH`  | `/api/conversations/{id}`                       | Yes / Admin    | Rename group                    |
+| `POST`   | `/api/messages`                                 | Yes            | Send message                    |
+| `GET`    | `/health`                                       | No             | Service health check            |
+
+### Socket.io Events
+
+| Direction       | Event                  | Purpose                            |
+| --------------- | ---------------------- | ---------------------------------- |
+| Client → Server | `message:send`         | Send a message                     |
+| Server → Client | `message:new`          | Receive a new message              |
+| Server → Client | `conversation:updated` | Receive conversation/group updates |
