@@ -130,6 +130,14 @@ npm run dev
 
 Starts the Next.js development server.
 
+### Lint
+
+```bash
+npm run lint
+```
+
+Runs ESLint to identify code-quality and linting issues.
+
 ### Production Build
 
 ```bash
