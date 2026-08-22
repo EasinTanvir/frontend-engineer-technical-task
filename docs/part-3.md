@@ -43,13 +43,7 @@ The Axios instance contains the shared API configuration, such as the base URL a
 
 This provides a single place to manage API configuration and keeps individual API calls concise.
 
-Instead of repeatedly doing something like:
-
-```ts
-axios.get(`${API_BASE_URL}/conversations`);
-```
-
-the application can use the configured Axios instance directly.
+Instead of repeatedly defining the API base URL for every request, the application can use the configured Axios instance directly.
 
 This improves consistency and makes it easier to change the API configuration later without updating every individual request.
 
@@ -91,26 +85,84 @@ This provides a better user experience while also reducing unnecessary requests 
 
 ### Real-Time Communication
 
-For real-time functionality, I used **Socket.io Client**.
+For real-time functionality, I used **Socket.io Client**. The real-time architecture handles both direct conversations and group conversations, with the frontend reacting to server events and updating the UI without requiring a page reload.
 
-The Socket.io connection is responsible for receiving events such as:
+#### Direct Conversation Real-Time Behavior
 
-- New messages.
-- Conversation updates.
-- Group conversation changes.
-- Other real-time updates.
+For direct conversations, there is an important limitation in the provided backend event system.
 
-When a Socket.io event is received, the relevant TanStack Query cache can be updated or invalidated so that the UI reflects the latest server state.
+For example, if **User A** is currently on the `/chat` page and **User B** adds User A as a friend and sends a message, the new conversation is received in real time and is immediately added to User A's conversation list without requiring a page reload.
 
-This creates a separation between:
+I also maintain the **unread message count on the client side**, because the provided backend does not expose unread-count data. When a new message arrives, the frontend updates the local unread state. When the user opens the conversation, the conversation is considered read and the local unread count is cleared.
 
-**API → Initial data fetching and pagination**
+However, when a new direct conversation is created, the backend does not provide a dedicated conversation-creation event. Because of this, User A cannot immediately know that a new direct conversation has been created until User B sends a message.
 
-and
+Therefore, the flow is:
 
-**Socket.io → Real-time updates**
+1. User B creates a direct conversation with User A.
+2. User A does not receive a dedicated conversation-created event.
+3. Once User B sends a message, User A receives the real-time message event.
+4. The conversation is then immediately added/updated in User A's conversation list.
+5. The unread count is updated locally.
 
-while TanStack Query acts as the client-side caching layer that keeps the UI synchronized with both sources.
+This behavior is documented as a backend limitation rather than something that can be completely solved from the frontend.
+
+#### Group Conversation Real-Time Behavior
+
+Group conversations have more complete real-time event support through the `conversation:update` event.
+
+For example, if **User A** adds another user to a group, the `conversation:update` event is received by the relevant group members. The frontend can then update the conversation data immediately without requiring a page reload.
+
+This allows the sidebar and group conversation UI to reflect changes such as:
+
+- A new member being added.
+- Group member count changes.
+- Group membership changes.
+- Other conversation metadata updates.
+
+For example, when a new member is added to a group, the **group member count is immediately updated for the existing members** without requiring them to refresh the page.
+
+### Group Removal Handling
+
+I also handled the real-time case where a user is removed from a group.
+
+For example, if User A is currently viewing:
+
+`/chat/conversation/:id/messages`
+
+and the group administrator removes User A from the group, the frontend reacts to the real-time conversation update immediately.
+
+The UI then:
+
+- Shows that you have been removed from this group.
+- Disables the ability to send new messages in that conversation.
+- Removes the group conversation from User A's conversation list.
+- Prevents User A from continuing to interact with the removed conversation.
+
+This avoids leaving the user on a conversation where they no longer have access.
+
+### User Leaving a Group
+
+The same behavior is handled when a user voluntarily leaves a group.
+
+When User A leaves the group:
+
+1. The group conversation is removed from User A's conversation list.
+2. If User A is currently viewing the group conversation, they are redirected back to `/chat`.
+3. The user can no longer send messages to that group.
+4. The conversation disappears immediately from the current user's conversation list without requiring a page reload.
+
+This keeps the UI consistent with the user's current membership status.
+
+### Group Member Count Synchronization
+
+Group membership changes are also reflected in real time.
+
+For example, if an administrator adds a new member to a group, the backend sends the appropriate conversation update event. The frontend processes this event and updates the cached conversation data.
+
+As a result, all relevant group members can immediately see the updated **group member count** without refreshing the page.
+
+This demonstrates how Socket.io events and TanStack Query's client-side cache work together:
 
 ### Form and Validation
 
@@ -175,6 +227,8 @@ The main trade-off in the architecture was balancing simplicity with a productio
 Using TanStack Query, Socket.io, custom hooks, centralized API configuration, form validation, and separate authentication mechanisms introduces more moving parts than a simple React state-based implementation.
 
 However, these choices make the application easier to maintain and provide better handling for caching, asynchronous requests, real-time updates, reusable logic, API communication, and validation.
+
+One of the important trade-offs was also working within the capabilities of the provided backend API. Some real-time behaviors, particularly direct-conversation creation, could not be handled immediately because the backend does not provide a dedicated event for that action. Rather than introducing unnecessary polling or workarounds, I handled the available events carefully and documented the limitation.
 
 For a small prototype, some of these abstractions could be considered unnecessary. For this assignment, I preferred an architecture that could reasonably scale beyond the initial implementation while keeping individual components and responsibilities manageable.
 
