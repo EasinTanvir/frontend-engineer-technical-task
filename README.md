@@ -42,7 +42,7 @@ npm start
 
 ## Tech stack
 
-- Next.js App Router and React
+- Next.js App Router and Server component
 - JavaScript
 - Tailwind CSS v4
 - Axios
@@ -51,11 +51,11 @@ npm start
 - React Hook Form and Zod for login validation
 - Sonner for notifications
 - Lucide React for interface icons
-- libphonenumber-js for phone validation
+- libphonenumber-js with react-phone-number-input for phone validation
 
 ## Application routes
 
 - `/` — public Chorus landing page
 - `/login` — phone-and-name login/automatic registration
-- `/chat` — responsive conversation workspace
+- `/chat` — conversation workspace
 - `/chat/conversation/[id]/messages` — selected conversation and message history
