@@ -13,8 +13,45 @@ The main chat structure is organized around:
 - A dynamic conversation route for viewing message history.
 - Client-side data fetching and caching for conversations, users, and messages.
 - Socket.io for real-time message and conversation updates.
+- Reusable custom hooks for shared client-side logic.
+- A centralized Axios instance for consistent API communication.
+- Server and client components where appropriate to keep the application structure clean and maintainable.
 
 The conversation message page uses a dynamic route based on the conversation ID, allowing each conversation to have its own URL while sharing the same chat layout.
+
+### Custom Hooks and Reusable Logic
+
+I used **custom React hooks** to extract reusable client-side logic from UI components.
+
+Instead of keeping API-related logic, Socket.io subscriptions, conversation handling, or other state-related logic directly inside components, I moved reusable behavior into dedicated hooks where appropriate.
+
+This provides a few benefits:
+
+- Keeps UI components focused primarily on presentation.
+- Makes complex components easier to read and maintain.
+- Allows the same logic to be reused across multiple components.
+- Makes individual pieces of functionality easier to test and reason about.
+- Keeps the overall architecture cleaner as the application grows.
+
+This separation also makes it easier to change the underlying implementation without heavily modifying the components that consume the logic.
+
+### API Client and Axios Instance
+
+For API communication, I use **Axios** with a centralized Axios instance instead of repeatedly defining the API base URL and common configuration for every request.
+
+The Axios instance contains the shared API configuration, such as the base URL and common request behavior.
+
+This provides a single place to manage API configuration and keeps individual API calls concise.
+
+Instead of repeatedly doing something like:
+
+```ts
+axios.get(`${API_BASE_URL}/conversations`);
+```
+
+the application can use the configured Axios instance directly.
+
+This improves consistency and makes it easier to change the API configuration later without updating every individual request.
 
 ### Authentication Approach
 
@@ -33,16 +70,16 @@ This approach has a trade-off. Ideally, the backend would set the authentication
 
 I also recognize that keeping the JWT in localStorage means it can potentially be accessed by JavaScript in the event of an XSS vulnerability. Therefore, the HttpOnly cookie provides an important server-side protection mechanism, but the overall architecture still depends on maintaining strong frontend security practices.
 
-### Data Fetching and Caching
+### Data Fetching and Client-Side Caching
 
-I used **TanStack Query** for server-state management, caching, and request lifecycle handling.
+I used **TanStack Query** primarily for **client-side caching**, request lifecycle handling, and synchronization of API data with the UI.
 
 The main reasons were:
 
 - Avoiding unnecessary API requests.
 - Caching previously fetched conversations and user searches.
 - Managing loading and error states consistently.
-- Keeping server data synchronized with the UI.
+- Keeping fetched data available across components.
 - Supporting cursor-based message pagination.
 - Making it easier to update cached data when real-time Socket.io events arrive.
 
@@ -51,6 +88,29 @@ For example, when a user searches for another user, the result can be stored in 
 Similarly, conversation and message data can be cached and updated rather than rebuilding the entire application state manually.
 
 This provides a better user experience while also reducing unnecessary requests to the backend.
+
+### Real-Time Communication
+
+For real-time functionality, I used **Socket.io Client**.
+
+The Socket.io connection is responsible for receiving events such as:
+
+- New messages.
+- Conversation updates.
+- Group conversation changes.
+- Other real-time updates.
+
+When a Socket.io event is received, the relevant TanStack Query cache can be updated or invalidated so that the UI reflects the latest server state.
+
+This creates a separation between:
+
+**API → Initial data fetching and pagination**
+
+and
+
+**Socket.io → Real-time updates**
+
+while TanStack Query acts as the client-side caching layer that keeps the UI synchronized with both sources.
 
 ### Form and Validation
 
@@ -67,12 +127,37 @@ For phone numbers specifically, I used **libphonenumber-js** together with **rea
 
 Using validation on the client prevents obviously invalid data from being submitted and provides immediate feedback to the user.
 
+### Component and UI Architecture
+
+I tried to keep UI components focused on their specific responsibilities rather than placing all application logic inside large components.
+
+Reusable UI elements are separated where appropriate, while business and data-fetching logic is extracted into hooks and supporting modules.
+
+This makes the component hierarchy easier to understand and helps avoid unnecessary duplication.
+
+I also used **Framer Motion** for UI animations and transitions while keeping the animations separate from the core application logic.
+
+### Routing Architecture
+
+The chat interface uses nested routes through the Next.js App Router.
+
+The general structure separates:
+
+- The main chat page.
+- The conversation list.
+- Individual conversation views.
+- Shared chat layout components.
+
+The dynamic conversation route allows the conversation ID to determine which conversation is displayed without duplicating the overall chat UI.
+
+This also makes direct navigation to a specific conversation possible through its URL.
+
 ### Other Libraries
 
 The main libraries used in Part 1 include:
 
-- **TanStack Query** — server-state management, caching, and pagination.
-- **Axios** — HTTP API communication.
+- **TanStack Query** — client-side caching, request lifecycle handling, and pagination.
+- **Axios** — HTTP API communication through a centralized Axios instance.
 - **React Hook Form** — form state management.
 - **Zod** — schema validation.
 - **libphonenumber-js** — phone-number validation and parsing.
@@ -87,9 +172,11 @@ The main libraries used in Part 1 include:
 
 The main trade-off in the architecture was balancing simplicity with a production-like structure.
 
-Using TanStack Query, Socket.io, form validation, and separate authentication mechanisms introduces more moving parts than a simple React state-based implementation. However, these choices make the application easier to maintain and provide better handling for caching, asynchronous requests, real-time updates, and validation.
+Using TanStack Query, Socket.io, custom hooks, centralized API configuration, form validation, and separate authentication mechanisms introduces more moving parts than a simple React state-based implementation.
 
-For a small prototype, some of these abstractions could be considered unnecessary. For this assignment, I preferred an architecture that could reasonably scale beyond the initial implementation.
+However, these choices make the application easier to maintain and provide better handling for caching, asynchronous requests, real-time updates, reusable logic, API communication, and validation.
+
+For a small prototype, some of these abstractions could be considered unnecessary. For this assignment, I preferred an architecture that could reasonably scale beyond the initial implementation while keeping individual components and responsibilities manageable.
 
 ---
 
