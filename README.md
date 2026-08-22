@@ -119,8 +119,8 @@ npm install
 Create a `.env.local` file in the project root:
 
 ```env
-NEXT_PUBLIC_API_BASE_URL=https://frontend-task-chatapp.onrender.com/api
-NEXT_PUBLIC_SOCKET_URL=https://frontend-task-chatapp.onrender.com
+NEXT_PUBLIC_API_BASE_URL=
+NEXT_PUBLIC_SOCKET_URL=
 ```
 
 Both variables are optional because the application has the provided API URLs configured as production fallbacks.
