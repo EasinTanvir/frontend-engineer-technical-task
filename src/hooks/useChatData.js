@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getId } from "@/lib/chat/format";
 import { useConversations } from "./useConversations";
@@ -19,7 +19,14 @@ export function useChatData(enabled) {
   const conversationsQuery = useConversations(enabled);
 
   const user = currentUserQuery.data ?? null;
-  const conversations = conversationsQuery.data ?? [];
+  const conversations = useMemo(
+    () => conversationsQuery.data ?? [],
+    [conversationsQuery.data],
+  );
+  const queryError =
+    currentUserQuery.error || conversationsQuery.error
+      ? "We couldn't load your chats. Try refreshing the page."
+      : "";
 
   const userRef = useRef(user);
   useEffect(() => {
@@ -31,27 +38,11 @@ export function useChatData(enabled) {
     conversationsRef.current = conversations;
   }, [conversations]);
 
-  useEffect(() => {
-    if (currentUserQuery.error || conversationsQuery.error) {
-      setError("We couldn't load your chats. Try refreshing the page.");
-      return;
-    }
-    if (currentUserQuery.data && conversationsQuery.data) {
-      setError("");
-
-      setStatus((current) => (current === "connecting" ? "online" : current));
-    }
-  }, [
-    conversationsQuery.data,
-    conversationsQuery.error,
-    currentUserQuery.data,
-    currentUserQuery.error,
-  ]);
-
+  const { refetch: refetchConversations } = conversationsQuery;
   const refreshConversations = useCallback(async () => {
-    const result = await conversationsQuery.refetch();
+    const result = await refetchConversations();
     return result.data ?? [];
-  }, [conversationsQuery.refetch]);
+  }, [refetchConversations]);
 
   const applyConversation = useCallback(
     (payload, directContact) => {
@@ -148,7 +139,7 @@ export function useChatData(enabled) {
     conversations,
     status,
     setStatus,
-    error,
+    error: queryError || error,
     setError,
     membershipChange,
     conversationsRef,

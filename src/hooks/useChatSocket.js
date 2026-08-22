@@ -148,7 +148,15 @@ export function useChatSocket({
       active = false;
       socket.disconnect();
     };
-  }, [token, tokenReady, setStatus, setError, queryClient]);
+  }, [
+    token,
+    tokenReady,
+    setStatus,
+    setError,
+    queryClient,
+    conversationsRef,
+    userRef,
+  ]);
 
   return {
     lastMessage,

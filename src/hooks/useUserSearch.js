@@ -21,14 +21,16 @@ export function useUserSearch(query, excludedUserId) {
   useEffect(() => {
     if (!isEligible) {
       wasEligibleRef.current = false;
-      setDebouncedQuery("");
-      return undefined;
     }
 
     const timer = window.setTimeout(() => {
-      wasEligibleRef.current = true;
-      setDebouncedQuery(sanitizedQuery);
-    }, 500);
+      if (isEligible) {
+        wasEligibleRef.current = true;
+        setDebouncedQuery(sanitizedQuery);
+      } else {
+        setDebouncedQuery("");
+      }
+    }, isEligible ? 500 : 0);
     return () => window.clearTimeout(timer);
   }, [isEligible, sanitizedQuery]);
 

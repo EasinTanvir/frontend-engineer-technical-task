@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -55,25 +55,21 @@ const ConversationScreen = ({ id }) => {
     error: messagesError,
   } = useConversationMessages(id);
 
-  const cachedMessages = messageData?.messages ?? [];
+  const cachedMessages = useMemo(() => messageData?.messages ?? [], [messageData?.messages]);
   const hasMore = Boolean(messageData?.hasMore);
 
-  useEffect(() => {
-    if (!pendingMessages.length) return;
-    setPendingMessages((items) =>
-      items.filter(
-        (pending) =>
-          !cachedMessages.some(
-            (message) =>
-              getId(message.sender) === getId(pending.sender) &&
-              message.text === pending.text &&
-              new Date(message.createdAt) >= new Date(pending.createdAt),
-          ),
-      ),
-    );
-  }, [cachedMessages, pendingMessages.length]);
-
-  const messages = [...cachedMessages, ...pendingMessages];
+  const messages = [
+    ...cachedMessages,
+    ...pendingMessages.filter(
+      (pending) =>
+        !cachedMessages.some(
+          (message) =>
+            getId(message.sender) === getId(pending.sender) &&
+            message.text === pending.text &&
+            new Date(message.createdAt) >= new Date(pending.createdAt),
+        ),
+    ),
+  ];
 
   const accessChange =
     membershipChange?.conversation?._id === id ? membershipChange : null;
@@ -93,12 +89,6 @@ const ConversationScreen = ({ id }) => {
     setActiveConversation(id);
     return () => setActiveConversation(null);
   }, [id, setActiveConversation]);
-
-  useEffect(() => {
-    setPendingMessages([]);
-    setText("");
-    lastErrorShownRef.current = null;
-  }, [id]);
 
   useEffect(() => {
     if (accessChange?.type === "left") router.replace("/chat");

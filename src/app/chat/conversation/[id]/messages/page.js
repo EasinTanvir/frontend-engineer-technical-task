@@ -2,7 +2,7 @@ import ConversationScreen from "../../../../../components/chat/ConversationScree
 
 const MessagesPage = async ({ params }) => {
   const { id } = await params;
-  return <ConversationScreen id={id} />;
+  return <ConversationScreen key={id} id={id} />;
 };
 
 export default MessagesPage;

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export function useAutoScroll(items, resetKey) {
+export function useAutoScroll(items) {
   const containerRef = useRef(null);
   const [atBottom, setAtBottom] = useState(true);
   const [unread, setUnread] = useState(0);
@@ -15,12 +15,6 @@ export function useAutoScroll(items, resetKey) {
     });
     setUnread(0);
   }
-
-  useEffect(() => {
-    previousCount.current = 0;
-    setUnread(0);
-    setAtBottom(true);
-  }, [resetKey]);
 
   function onScroll() {
     const element = containerRef.current;

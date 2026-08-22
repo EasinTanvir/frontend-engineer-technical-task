@@ -8,8 +8,12 @@ import { AUTH_TOKEN_KEY } from "@/lib/api/config";
 const ChatContext = createContext(null);
 
 export function ChatProvider({ children }) {
-  const [token, setToken] = useState(null);
-  const [tokenReady, setTokenReady] = useState(false);
+  const [token] = useState(() =>
+    typeof window === "undefined"
+      ? null
+      : window.localStorage.getItem(AUTH_TOKEN_KEY),
+  );
+  const [tokenReady] = useState(true);
 
   const {
     user,
@@ -46,11 +50,6 @@ export function ChatProvider({ children }) {
     setError,
   });
 
-  useEffect(() => {
-    setToken(window.localStorage.getItem(AUTH_TOKEN_KEY));
-    setTokenReady(true);
-  }, []);
-
   const value = useMemo(
     () => ({
       user,
@@ -84,6 +83,7 @@ export function ChatProvider({ children }) {
       clearSelfLeaving,
       markConversationRead,
       setActiveConversation,
+      setError,
     ],
   );
 
