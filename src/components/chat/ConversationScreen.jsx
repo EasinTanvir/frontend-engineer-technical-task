@@ -190,7 +190,7 @@ const ConversationScreen = ({ id }) => {
 
   if (!conversation)
     return (
-      <main className="grid min-h-full place-items-center bg-canvas p-8 text-center">
+      <main className="grid w-full min-h-full place-items-center bg-canvas p-8 text-center">
         <div>
           <Users className="mx-auto mb-4 text-muted" size={34} />
           <h1 className="text-lg font-semibold text-ink">
