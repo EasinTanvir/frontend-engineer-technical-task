@@ -46,8 +46,6 @@ Observed success response:
 }
 ```
 
-The frontend stores the token in an httpOnly session cookie through a Server Action and in `localStorage` for browser Axios requests. Tokens are never logged or committed.
-
 ### `GET /auth/me`
 
 Returns the currently authenticated user.
@@ -189,8 +187,6 @@ Observed response:
   "hasMore": false
 }
 ```
-
-The frontend caches initial history with TanStack Query and merges older pages into the cached chronological list.
 
 ### `POST /conversations/group`
 
