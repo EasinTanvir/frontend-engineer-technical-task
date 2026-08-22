@@ -241,24 +241,85 @@ Creating a direct conversation does not emit a `conversation:updated` event to t
 
 ### `GET /conversations/{id}/messages`
 
-Returns message history for a conversation.
+Returns messages for a specific conversation using **cursor-based pagination**.
 
 **Authentication:** Bearer token required
 
 #### Path Parameters
 
-| Name | Type   | Required | Description      |
-| ---- | ------ | -------- | ---------------- |
-| `id` | string | Yes      | Conversation ID. |
+| Name | Type   | Required | Description                                                    |
+| ---- | ------ | -------- | -------------------------------------------------------------- |
+| `id` | string | Yes      | The ID of the conversation whose messages should be retrieved. |
 
 #### Query Parameters
 
-| Name     | Type   | Required | Description                                           |
-| -------- | ------ | -------- | ----------------------------------------------------- |
-| `limit`  | number | No       | Maximum number of messages to return.                 |
-| `before` | string | No       | Message ID used to request an older page of messages. |
+| Name     | Type    | Required | Description                                                                                                                        | Example      |
+| -------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `limit`  | integer | No       | Maximum number of messages to return per page.                                                                                     | `20`         |
+| `before` | string  | No       | Cursor used to fetch messages older than the specified message. Pass the message ID returned from the previous page as the cursor. | `message-id` |
 
-#### Observed Response
+### Cursor-Based Pagination
+
+This endpoint uses **cursor-based pagination** rather than page-number pagination.
+
+The initial request does not require a `before` cursor:
+
+```http
+GET /api/conversations/{id}/messages?limit=20
+```
+
+The API returns the first page of messages along with a `hasMore` flag:
+
+```json
+{
+  "messages": [
+    {
+      "_id": "message-id-20",
+      "conversation": "conversation-id",
+      "sender": "user-id",
+      "text": "Hello",
+      "createdAt": "2026-08-21T10:05:00.000Z"
+    }
+  ],
+  "hasMore": true
+}
+```
+
+If `hasMore` is `true`, the frontend can request the next older page by passing the ID of the appropriate message as the `before` cursor:
+
+```http
+GET /api/conversations/{id}/messages?limit=20&before=message-id-20
+```
+
+The API then returns messages older than the message identified by the cursor.
+
+### Pagination Flow
+
+```text
+Initial request
+      │
+      ▼
+GET /conversations/{id}/messages?limit=20
+      │
+      ▼
+20 messages + hasMore
+      │
+      ├── hasMore = false → No more messages
+      │
+      └── hasMore = true
+              │
+              ▼
+GET /conversations/{id}/messages
+    ?limit=20
+    &before=<previous-cursor>
+              │
+              ▼
+       Next older page
+```
+
+This approach allows the frontend to load older messages incrementally without relying on page numbers.
+
+#### Example Response
 
 ```json
 {
@@ -275,7 +336,10 @@ Returns message history for a conversation.
 }
 ```
 
----
+| Field      | Type    | Description                                                                                                  |
+| ---------- | ------- | ------------------------------------------------------------------------------------------------------------ |
+| `messages` | array   | Messages returned for the requested page.                                                                    |
+| `hasMore`  | boolean | Indicates whether older messages are available. `true` means another page can be requested using the cursor. |
 
 ### `POST /conversations/group`
 
