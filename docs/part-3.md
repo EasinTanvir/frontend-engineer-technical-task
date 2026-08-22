@@ -1,68 +1,187 @@
-# Part 3: Thought Process Write-up
+# Part 3 — Thought Process Write-up
 
-## Part 1: Architecture and technical decisions
+## Part 1 — Architecture, Libraries, and Approach
 
-Chorus is a frontend-only Next.js App Router application. The backend remains an external dependency and all business logic, persistence, authentication validation, conversations, and messages stay in the provided API.
+### Architecture
 
-The application uses a persistent `/chat` layout containing `ChatProvider` and the chat shell. This keeps the conversation list, current user, unread state, membership state, and Socket.io connection alive while the selected conversation route changes. The UI is split into focused components for the sidebar, conversation screen, group details, dialogs, avatars, and reusable hooks.
+Since the application is built with Next.js, I chose the **App Router** architecture. I separated the chat experience into its own layout so that the chat-related UI and navigation can remain consistent while users move between conversations.
 
-Axios is centralized in `src/lib/api/client.js`, where the browser interceptor attaches the bearer token from `localStorage`. Login is handled through a normal Server Action: the API response is stored in a secure cookie for route protection and in `localStorage` for browser API requests. The Next.js proxy checks only the presence of the cookie; the external API remains responsible for token validity and authorization.
+The main chat structure is organized around:
 
-TanStack Query is used for GET requests only. Current-user data, conversations, conversation messages, and user-search results have deterministic query keys and deliberate cache lifetimes. Message history is cached by conversation ID, older pages merge into the cached chronological list, and logout clears the query cache. POST, PATCH, and DELETE requests remain explicit service calls because they represent mutations rather than reusable reads.
+- A dedicated chat layout for the authenticated chat experience.
+- A conversation list for direct and group conversations.
+- A dynamic conversation route for viewing message history.
+- Client-side data fetching and caching for conversations, users, and messages.
+- Socket.io for real-time message and conversation updates.
 
-Socket.io is deliberately kept outside React Query's request lifecycle. The context owns one socket connection and handles `message:new` and `conversation:updated`. Incoming messages update the open conversation immediately, patch message cache entries by ID, move conversation previews, and increment unread counts when appropriate. Unknown direct conversations trigger one guarded conversations reconciliation because direct creation does not emit a recipient-side conversation event. Group membership events update or remove conversations based on the authoritative participant list.
+The conversation message page uses a dynamic route based on the conversation ID, allowing each conversation to have its own URL while sharing the same chat layout.
 
-The message composer uses optimistic rendering: a temporary message appears immediately, the successful REST response replaces it, and failures roll it back while restoring the text. The auto-scroll hook follows new messages when the reader is near the bottom, but exposes an unread-message control instead of forcing a jump when the reader is reviewing history.
+### Authentication Approach
+
+After a successful login, the backend returns a JWT token rather than automatically setting an authentication cookie.
+
+Because of this, I use two mechanisms:
+
+1. **HttpOnly cookie** — used for server-side authentication and private route protection.
+2. **localStorage** — used by the client-side application where the JWT is required for API requests and Socket.io authentication.
+
+The HttpOnly cookie cannot be accessed directly by JavaScript, which provides better protection for the server-side authentication mechanism and allows the application to determine whether a user is authenticated before rendering protected pages.
+
+When the user logs out, the application clears the authentication state and removes the stored credentials.
+
+This approach has a trade-off. Ideally, the backend would set the authentication cookie itself using a secure `Set-Cookie` response. Since the provided API only returns the JWT in the response body, the frontend needs to synchronize the authentication state between the cookie and client-side storage. This introduces additional complexity and requires careful handling during login and logout.
+
+I also recognize that keeping the JWT in localStorage means it can potentially be accessed by JavaScript in the event of an XSS vulnerability. Therefore, the HttpOnly cookie provides an important server-side protection mechanism, but the overall architecture still depends on maintaining strong frontend security practices.
+
+### Data Fetching and Caching
+
+I used **TanStack Query** for server-state management, caching, and request lifecycle handling.
+
+The main reasons were:
+
+- Avoiding unnecessary API requests.
+- Caching previously fetched conversations and user searches.
+- Managing loading and error states consistently.
+- Keeping server data synchronized with the UI.
+- Supporting cursor-based message pagination.
+- Making it easier to update cached data when real-time Socket.io events arrive.
+
+For example, when a user searches for another user, the result can be stored in the query cache so that repeating the same search does not always require another request.
+
+Similarly, conversation and message data can be cached and updated rather than rebuilding the entire application state manually.
+
+This provides a better user experience while also reducing unnecessary requests to the backend.
+
+### Form and Validation
+
+I used **React Hook Form** for form management and **Zod** for schema-based validation.
+
+This is used for validating user input such as:
+
+- Login information.
+- Group creation forms.
+- Message-related input.
+- Other client-side form requirements.
+
+For phone numbers specifically, I used **libphonenumber-js** together with **react-phone-number-input** to provide a better phone-number input experience and validation.
+
+Using validation on the client prevents obviously invalid data from being submitted and provides immediate feedback to the user.
+
+### Other Libraries
+
+The main libraries used in Part 1 include:
+
+- **TanStack Query** — server-state management, caching, and pagination.
+- **Axios** — HTTP API communication.
+- **React Hook Form** — form state management.
+- **Zod** — schema validation.
+- **libphonenumber-js** — phone-number validation and parsing.
+- **react-phone-number-input** — phone-number input UI.
+- **Socket.io Client** — real-time messaging and conversation updates.
+- **Framer Motion** — UI animations and transitions.
+- **Lucide React** — consistent iconography.
+- **Sonner** — toast notifications.
+- **@hookform/resolvers** — integration between React Hook Form and Zod.
 
 ### Trade-offs
 
-- React Context keeps the state model understandable for this assignment, but a larger product could separate server state, session state, and UI state more formally.
-- Direct cache patching avoids unnecessary refetches and preserves realtime responsiveness, but it requires careful de-duplication and payload normalization.
-- The client-side route guard improves navigation UX, but authorization still belongs to the external API.
+The main trade-off in the architecture was balancing simplicity with a production-like structure.
 
-## Part 2: Design decisions
+Using TanStack Query, Socket.io, form validation, and separate authentication mechanisms introduces more moving parts than a simple React state-based implementation. However, these choices make the application easier to maintain and provide better handling for caching, asynchronous requests, real-time updates, and validation.
 
-The landing page uses the same token system as the authenticated product: the existing canvas, surface, ink, muted, line, brand, accent, danger, radius, and shadow tokens from `globals.css`. This keeps the marketing surface credible as part of the same product rather than presenting a separate visual identity.
+For a small prototype, some of these abstractions could be considered unnecessary. For this assignment, I preferred an architecture that could reasonably scale beyond the initial implementation.
 
-The visual direction is deliberately product-led. The hero uses a live-look chat workspace mockup with conversation rows, avatars, timestamps, sender/receiver bubbles, composer, and connection status. Supporting sections explain the actual workflow: phone-and-name onboarding, user search, direct and group conversations, realtime delivery, smart auto-scroll, and loading/empty/error states. The final CTA routes into the real `/login` flow.
+---
 
-The layout is mobile-first. At smaller widths the page stacks content and keeps mockups readable; larger widths use balanced two-column sections. Links and controls have semantic labels, visible focus states, and sufficient contrast using existing tokens.
+## Part 2 — Landing Page Design
 
-## AI usage
+I treated the landing page as the **first impression of the application** rather than simply another route.
 
-I used AI tools as implementation support, but the overall plan and architectural direction were mine. I decided the application structure, state boundaries, API approach, realtime strategy, caching policy, responsive behavior, and feature priorities first, then instructed the tools to implement or review specific parts of that plan.
+A user visiting the landing page should be able to understand what the application is and what they can do with it before entering the actual chat experience.
 
-I used the free version of Codex for repository exploration, implementation assistance, debugging, refactoring, documentation drafts, and validation feedback. I also used Claude Web for selected architecture discussions and code review. The tools helped with:
+The design therefore focuses on visually communicating the core functionality of the application, including:
 
-- Inspecting the existing project structure and local instructions.
-- Drafting and refining implementation prompts.
-- Reviewing the API contract and organizing the API documentation.
-- Implementing focused React/Next.js changes from the planned architecture.
-- Debugging JSX, responsive layout, React Query caching, Socket.io synchronization, and build/lint issues.
-- Reviewing component structure, landing-page organization, and reusable UI primitives.
+- One-to-one conversations.
+- Group conversations.
+- Real-time messaging.
+- A modern chat experience.
+- Responsive behavior across different screen sizes.
 
-I reviewed every suggestion against the repository, the live API behavior, and the assignment requirements. I rejected or corrected suggestions when they could change existing behavior, especially around optimistic messages, membership updates, Socket.io lifecycle, and cache synchronization. The architecture, implementation plan, trade-offs, and final product decisions were made by me; the tools were used to accelerate execution and review rather than to determine the product direction.
+I intentionally kept the visual direction relatively simple and focused rather than filling the page with unnecessary sections.
 
-## Improvements with more time
+The goal was to create a positive first impression while maintaining visual consistency with the actual chat application.
 
-- Add integration-level tests around the Socket.io and React Query cache interaction, especially reconnect resynchronization and duplicate-message de-duplication, since these were the hardest issues to catch through manual testing alone.
-- Split the single `ChatContext` into smaller contexts, such as isolating high-frequency latest-message values, to reduce unnecessary re-renders across unrelated consumers.
-- Add differentiated retry and error handling in the query client, including skipping retries for authentication failures instead of applying the same retry behavior to every query type.
-- Revisit the client-side re-filtering in user search to confirm whether it duplicates the server's actual matching behavior, and remove it if the API already guarantees the required filtering.
-- Add stronger focus management and Escape-key handling for dialogs.
-- Improve message virtualization and pagination for very large histories.
-- Run a full accessibility audit and browser matrix test before deployment.
+I also considered responsiveness throughout the design so that the landing page and chat experience remain usable across desktop and smaller screen sizes.
 
-## API issues encountered
+Given more time, I would continue refining the visual system, animations, spacing, and micro-interactions to make the overall experience feel even more polished.
 
-The Swagger documentation is intentionally request-focused. It lists endpoints, methods, parameters, and request bodies, but not complete response schemas or status codes. I inspected the available live response shapes and documented the observed contracts in `docs/api.md` without recording credentials or JWTs.
+---
 
-The most important behavior difference was direct conversation creation: creating a direct conversation does not emit `conversation:updated` to the recipient, and the create response contains participant IDs without populated names. The client therefore waits for the first `message:new` event and performs a guarded conversation-list reconciliation only when that conversation is unknown.
+## Part 3 — AI Usage
 
-There is also a representation mismatch between REST and Socket.io messages: REST uses `_id`, while the socket payload uses `id`. The client normalizes both before rendering and de-duplicating messages.
+I used AI tools during the development process, primarily **Claude** and **OpenAI/ChatGPT**. (Free Version)
 
-Group membership updates arrive through `conversation:updated` rather than a separate membership endpoint event. The frontend treats the event's `participants` array as authoritative: removed users lose the conversation and composer access, users who leave are redirected, rejoined users regain access, and remaining users see updated member counts.
+I used AI for tasks such as:
 
-## Verification status
+- Exploring UI and design ideas.
+- Drafting and refining API documentation.
+- Reviewing implementation approaches.
+- Refactoring suggestions.
+- Debugging assistance.
+- Exploring possible solutions when I encountered implementation issues.
 
-The application has been validated with `npm run lint`, `npm run build`, and `git diff --check` during implementation. Live two-account testing is still recommended before submission for the direct first-message flow, group membership changes, realtime delivery, and deployment-specific environment configuration.
+However, I did not blindly copy and paste AI-generated code into the project.
+
+I treated the AI output as a development aid rather than as the source of truth. I reviewed the suggestions, tested them against the actual project and API behavior, identified incorrect assumptions, and either modified the solution myself or provided additional context and prompts to obtain a more appropriate solution.
+
+For the API documentation in particular, I used the AI to help structure and improve the documentation, but I verified the actual API behavior against the provided Swagger documentation and the live API responses.
+
+The final implementation and architectural decisions were therefore based on my own understanding of the application requirements and the behavior I observed while integrating with the API.
+
+---
+
+## Part 4 — What I Would Improve With More Time
+
+The first area I would improve is the **UI and visual polish**.
+
+With additional time, I would refine:
+
+- Animation and transition details.
+- Micro-interactions.
+- Message-list interactions.
+- Responsive layouts.
+- Empty and loading states.
+- Accessibility details.
+- Overall visual consistency.
+
+The second major area would be **testing**.
+
+I would add more automated tests covering:
+
+- Authentication flows.
+- User search.
+- Direct conversation creation.
+- Group creation and membership changes.
+- Message sending.
+- Cursor-based message pagination.
+- Real-time Socket.io events.
+- Error and loading states.
+- Authentication and logout behavior.
+
+I would also test the application specifically for unnecessary API requests to ensure that caching and real-time updates are working as intended and that the frontend does not repeatedly request data that is already available locally.
+
+Finally, with more time I would improve resilience around real-time communication, including reconnect behavior, synchronization after temporary network failures, and more robust handling of edge cases when multiple clients modify the same conversation simultaneously.
+
+---
+
+## API Issues and Observations
+
+During integration with the provided API, I noticed several behaviors that required consideration in the frontend:
+
+- Phone-number formatting is not completely consistent between endpoints. For example, some responses include the `+` prefix while others do not.
+
+- Inconsistent real-time conversation updates: Creating a group conversation triggers a conversation:update event for participants, but creating a direct conversation does not. Therefore, the recipient cannot immediately see the new direct conversation and only receives it after a message is sent and the corresponding message:new event is received.
+
+I handled these differences in the frontend rather than assuming that all endpoints would return identical structures.
+
+Overall, the implementation prioritized a clean user experience, predictable client-side state management, efficient API usage, and real-time synchronization while keeping the architecture maintainable.
