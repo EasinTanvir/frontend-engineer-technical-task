@@ -1,61 +1,155 @@
 # Chorus
 
-Chorus is a responsive real-time chat application built for the frontend take-home assignment. It supports phone-and-name login with automatic registration, direct and group conversations, user search, message history, optimistic sending, Socket.io updates, unread states, intelligent auto-scroll, and a public product landing page.
+Chorus is a responsive real-time chat application built for the **Frontend Developer Take-Home Assignment**.
 
-## Documentation
+It provides a complete messaging experience with phone-and-name login, automatic user registration, direct and group conversations, user search, message history, optimistic message sending, real-time Socket.IO updates, unread conversation states, intelligent auto-scroll, and a dedicated product landing page.
 
-- [API reference](docs/api.md)
-- [Part 3 write-up](docs/part-3.md)
+---
 
-## Setup
+## 📚 Documentation
 
-Requirements: Node.js 20 or newer and npm.
+- [API Documentation](docs/api.md)
+- [Part 3 — Thought Process & Implementation Notes](docs/part-3.md)
+
+---
+
+## 📁 Project Structure
+
+```text
+.
+├── docs/
+│   ├── api.md
+│   └── part-3.md
+│
+├── public/
+│
+├── src/
+│   ├── actions/
+│   │   └── ...
+│   │
+│   ├── app/
+│   │   ├── chat/
+│   │   │   ├── conversation/
+│   │   │   │   └── [id]/
+│   │   │   │       └── messages/
+│   │   │   │           └── page.js
+│   │   │   ├── layout.js
+│   │   │   └── page.js
+│   │   │
+│   │   ├── login/
+│   │   │   └── ...
+│   │   │
+│   │   ├── favicon.ico
+│   │   ├── globals.css
+│   │   ├── layout.js
+│   │   └── page.js
+│   │
+│   ├── components/
+│   │   └── ...
+│   │
+│   ├── hooks/
+│   │   └── ...
+│   │
+│   ├── lib/
+│   │   └── ...
+│   │
+│   ├── providers/
+│   │   └── ...
+│   │
+│   ├── schemas/
+│   │   └── ...
+│   │
+│   ├── services/
+│   │   └── ...
+│   │
+│   └── proxy.js
+│
+├── .env.example
+├── .gitignore
+├── eslint.config.mjs
+├── next.config.mjs
+├── package.json
+├── package-lock.json
+└── README.md
+```
+
+## 🚀 Getting Started
+
+### Requirements
+
+- **Node.js 20 or newer**
+- **npm**
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/EasinTanvir/frontend-engineer-technical-task
+cd frontend-engineer-technical-task
+```
+
+### 2. Install dependencies
 
 ```bash
 npm install
 ```
 
-Optional environment variables:
+### 3. Configure environment variables
+
+Create a `.env.local` file in the project root:
 
 ```env
 NEXT_PUBLIC_API_BASE_URL=https://frontend-task-chatapp.onrender.com/api
 NEXT_PUBLIC_SOCKET_URL=https://frontend-task-chatapp.onrender.com
 ```
 
-The application uses these production defaults when the variables are not provided.
+Both variables are optional because the application has the provided API URLs configured as production fallbacks.
 
-## Run locally
+If you are using a different backend, provide the appropriate values through these environment variables.
+
+### 4. Start the development server
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open the application at:
 
-Useful checks:
+```text
+http://localhost:3000
+```
+
+---
+
+## 🔨 Available Scripts
+
+### Development
+
+```bash
+npm run dev
+```
+
+Starts the Next.js development server.
+
+### Lint
 
 ```bash
 npm run lint
+```
+
+Runs ESLint to identify code-quality and linting issues.
+
+### Production Build
+
+```bash
 npm run build
+```
+
+Creates an optimized production build.
+
+### Production Server
+
+```bash
 npm start
 ```
 
-## Tech stack
-
-- Next.js App Router and Server component
-- JavaScript
-- Tailwind CSS v4
-- Axios
-- TanStack React Query for caching
-- Socket.io client for realtime events
-- React Hook Form and Zod for login validation
-- Sonner for notifications
-- Lucide React for interface icons
-- libphonenumber-js with react-phone-number-input for phone validation
-
-## Application routes
-
-- `/` — public Chorus landing page
-- `/login` — phone-and-name login/automatic registration
-- `/chat` — conversation workspace
-- `/chat/conversation/[id]/messages` — selected conversation and message history
+Starts the application using the production build.
