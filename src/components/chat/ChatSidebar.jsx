@@ -65,6 +65,8 @@ const ChatSidebar = ({ mobilePage = false }) => {
     }
   }
 
+  const href = pathname.startsWith("/chat/conversation/") ? "/chat" : "/";
+
   return (
     <>
       <aside
@@ -77,7 +79,7 @@ const ChatSidebar = ({ mobilePage = false }) => {
       >
         <div className="flex items-center justify-between px-5 pb-4 pt-5">
           <Link
-            href="/chat"
+            href={href}
             className="flex items-center gap-2 font-semibold text-ink"
           >
             <span className="grid size-9 place-items-center rounded-xl bg-brand text-sm text-white">

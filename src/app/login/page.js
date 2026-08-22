@@ -1,4 +1,5 @@
 import LoginForm from "@/components/auth/LoginForm";
+import Link from "next/link";
 
 const LoginPage = () => {
   return (
@@ -9,9 +10,12 @@ const LoginPage = () => {
         aria-labelledby="login-title"
       >
         <div className="rounded-card border border-line bg-surface p-6 shadow-card sm:p-8">
-          <p className="mb-2 text-sm font-medium text-brand">
-            Welcome to Chorus
-          </p>
+          <div className=" flex justify-center py-4">
+            {" "}
+            <Link href="/" className="   text-sm font-medium text-brand">
+              Back to Chorus
+            </Link>
+          </div>
           <h1
             id="login-title"
             className="text-3xl font-semibold tracking-tight text-ink"
