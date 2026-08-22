@@ -20,7 +20,7 @@ export default function HeroSection() {
             <span className="size-2 rounded-full bg-emerald-500" />A calmer way
             to stay in sync
           </div>
-          <h1 className="max-w-xl text-4xl font-semibold leading-tight tracking-tight text-ink sm:text-5xl lg:text-6xl">
+          <h1 className="max-w-xl text-4xl font-semibold leading-tight tracking-tight text-ink sm:text-5xl ">
             Every conversation, <span className="text-brand">in sync.</span>
           </h1>
           <p className="mt-6 max-w-lg text-base leading-7 text-muted sm:text-lg">
