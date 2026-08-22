@@ -55,7 +55,10 @@ const ConversationScreen = ({ id }) => {
     error: messagesError,
   } = useConversationMessages(id);
 
-  const cachedMessages = useMemo(() => messageData?.messages ?? [], [messageData?.messages]);
+  const cachedMessages = useMemo(
+    () => messageData?.messages ?? [],
+    [messageData?.messages],
+  );
   const hasMore = Boolean(messageData?.hasMore);
 
   const messages = [

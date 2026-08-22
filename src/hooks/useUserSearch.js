@@ -23,14 +23,17 @@ export function useUserSearch(query, excludedUserId) {
       wasEligibleRef.current = false;
     }
 
-    const timer = window.setTimeout(() => {
-      if (isEligible) {
-        wasEligibleRef.current = true;
-        setDebouncedQuery(sanitizedQuery);
-      } else {
-        setDebouncedQuery("");
-      }
-    }, isEligible ? 500 : 0);
+    const timer = window.setTimeout(
+      () => {
+        if (isEligible) {
+          wasEligibleRef.current = true;
+          setDebouncedQuery(sanitizedQuery);
+        } else {
+          setDebouncedQuery("");
+        }
+      },
+      isEligible ? 500 : 0,
+    );
     return () => window.clearTimeout(timer);
   }, [isEligible, sanitizedQuery]);
 
