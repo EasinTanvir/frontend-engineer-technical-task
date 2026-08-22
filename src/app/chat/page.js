@@ -1,5 +1,7 @@
 import { MessageCircleMore } from "lucide-react";
 
+import ChatSidebar from "@/components/chat/ChatSidebar";
+
 const ChatPage = () => {
   return (
     <>
@@ -15,7 +17,9 @@ const ChatPage = () => {
           </p>
         </div>
       </main>
-      <main className="min-w-0 flex-1 bg-canvas md:hidden"></main>
+      <main className="min-w-0 flex-1 bg-canvas md:hidden">
+        <ChatSidebar mobilePage />
+      </main>
     </>
   );
 };
